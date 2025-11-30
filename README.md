@@ -282,4 +282,5 @@ For support, email support@mernstore.com or join our community Discord.
 
 ---
 
-**Happy Coding! 🎉**
+**Happy Coding! 🎉**#   m e r n - e c o m m e r c e .  
+ 

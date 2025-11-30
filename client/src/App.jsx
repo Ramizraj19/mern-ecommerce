@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import { useEffect, Suspense, lazy } from 'react'
 import { useDispatch } from 'react-redux'
-import { Toaster } from 'react-hot-toast'
+
 import { HelmetProvider } from 'react-helmet-async'
 
 // Components
@@ -42,14 +42,28 @@ const ManageCustomers = lazy(() => import('./pages/admin/ManageCustomers'))
 const Coupons = lazy(() => import('./pages/admin/Coupons'))
 const Reports = lazy(() => import('./pages/admin/Reports'))
 
+// Seller Pages (Lazy loaded)
+const SellerDashboard = lazy(() => import('./pages/seller/SellerDashboard'))
+const SellerProducts = lazy(() => import('./pages/seller/SellerProducts'))
+const AddProductSeller = lazy(() => import('./pages/seller/AddProductSeller'))
+const EditProductSeller = lazy(() => import('./pages/seller/EditProductSeller'))
+
+// Error Pages
+const Unauthorized = lazy(() => import('./pages/Unauthorized'))
+
 // Utils
 import { loadUser } from './redux/slices/authSlice'
+import SellerProtected from './components/SellerProtected'
 
 function App() {
   const dispatch = useDispatch()
 
   useEffect(() => {
-    dispatch(loadUser())
+    // Only load user if token exists
+    const token = localStorage.getItem('token')
+    if (token) {
+      dispatch(loadUser())
+    }
   }, [dispatch])
 
   return (
@@ -73,6 +87,9 @@ function App() {
           {/* Auth Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          
+          {/* Error Routes */}
+          <Route path="/unauthorized" element={<Unauthorized />} />
           
           {/* Dashboard Protected Routes */}
           <Route path="/dashboard" element={
@@ -142,34 +159,35 @@ function App() {
               <Reports />
             </ProtectedRoute>
           } />
+          
+          {/* Seller Protected Routes */}
+          <Route path="/seller/dashboard" element={
+            <SellerProtected>
+              <SellerDashboard />
+            </SellerProtected>
+          } />
+          <Route path="/seller/products" element={
+            <SellerProtected>
+              <SellerProducts />
+            </SellerProtected>
+          } />
+          <Route path="/seller/products/add" element={
+            <SellerProtected>
+              <AddProductSeller />
+            </SellerProtected>
+          } />
+          <Route path="/seller/products/edit/:id" element={
+            <SellerProtected>
+              <EditProductSeller />
+            </SellerProtected>
+          } />
         </Routes>
           </Suspense>
         </main>
         <Footer />
         
         {/* Toast Notifications */}
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: '#363636',
-              color: '#fff',
-            },
-            success: {
-              duration: 3000,
-              theme: {
-                primary: '#10B981',
-              },
-            },
-            error: {
-              duration: 4000,
-              theme: {
-                primary: '#EF4444',
-              },
-            },
-          }}
-        />
+
         </div>
       </ErrorBoundary>
     </HelmetProvider>

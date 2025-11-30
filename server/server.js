@@ -14,9 +14,21 @@ import { fileURLToPath } from 'url';
 // Custom imports
 import connectDB from './config/db.js';
 import logger from './config/logger.js';
-import { errorHandler, notFound } from './middleware/errorMiddleware.js';
+import { notFound } from './middleware/errorMiddleware.js';
 import globalErrorHandler from './middleware/errorHandler.js';
 import { basicRateLimit, apiRateLimit } from './middleware/rateLimiter.js';
+
+// Route imports
+import authRoutes from './routes/authRoutes.js';
+import productRoutes from './routes/productRoutes.js';
+import adminProductRoutes from './routes/adminProductRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import couponRoutes from './routes/couponRoutes.js';
+import cartRoutes from './routes/cartRoutes.js';
+import orderRoutes from './routes/orderRoutes.js';
+import sellerRoutes from './routes/sellerRoutes.js';
+import wishlistRoutes from './routes/wishlistRoutes.js';
+import healthRoutes from './routes/healthRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,8 +36,17 @@ const __dirname = path.dirname(__filename);
 // Load environment variables
 dotenv.config();
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB with error handling
+const initializeDatabase = async () => {
+  try {
+    await connectDB();
+  } catch (error) {
+    logger.error(`Failed to initialize database: ${error.message}`);
+    if (process.env.NODE_ENV !== 'development') {
+      process.exit(1);
+    }
+  }
+};
 
 const app = express();
 
@@ -72,8 +93,25 @@ app.use(session({
 }));
 
 // CORS Configuration
+const allowedOrigins = [
+  process.env.FRONTEND_URL || 'http://localhost:3000',
+  'http://localhost:3000',
+  'http://localhost:3001', // Fallback port
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001'
+];
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, etc.)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   optionsSuccessStatus: 200
 }));
@@ -88,15 +126,7 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// Import Routes
-import authRoutes from './routes/authRoutes.js';
-import productRoutes from './routes/productRoutes.js';
-import adminProductRoutes from './routes/adminProductRoutes.js';
-import adminRoutes from './routes/adminRoutes.js';
-import couponRoutes from './routes/couponRoutes.js';
-import cartRoutes from './routes/cartRoutes.js';
-import orderRoutes from './routes/orderRoutes.js';
-import healthRoutes from './routes/healthRoutes.js';
+
 
 // Routes
 app.get('/', (req, res) => {
@@ -114,6 +144,8 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/seller', sellerRoutes);
+app.use('/api/wishlist', wishlistRoutes);
 // app.use('/api/users', userRoutes);
 // app.use('/api/upload', uploadRoutes);
 
@@ -122,30 +154,79 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Error Handling Middleware
 app.use(notFound);
-app.use(errorHandler);
 app.use(globalErrorHandler);
 
-const PORT = process.env.PORT || 5000;
+// Async server startup
+let server;
 
-const server = app.listen(PORT, () => {
-  const message = `Server running in ${process.env.NODE_ENV} mode on port ${PORT}`;
-  console.log(message.yellow.bold);
-  logger.info(message);
+const startServer = async () => {
+  try {
+    // Initialize database connection first
+    await initializeDatabase();
+    
+    const PORT = process.env.PORT || 5000;
+    
+    server = app.listen(PORT, () => {
+      const message = `Server running in ${process.env.NODE_ENV} mode on port ${PORT}`;
+      console.log(message.yellow.bold);
+      logger.info(message);
+    });
+    
+    return server;
+  } catch (error) {
+    logger.error(`Failed to start server: ${error.message}`);
+    console.error('Server startup error:', error);
+    process.exit(1);
+  }
+};
+
+// Start the server
+startServer().catch(error => {
+  console.error('Fatal server error:', error);
+  process.exit(1);
 });
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
   logger.info('SIGTERM received, shutting down gracefully');
-  server.close(() => {
-    logger.info('Process terminated');
+  if (server) {
+    server.close(() => {
+      logger.info('Process terminated');
+      process.exit(0);
+    });
+  } else {
     process.exit(0);
-  });
+  }
 });
 
 process.on('SIGINT', () => {
   logger.info('SIGINT received, shutting down gracefully');
-  server.close(() => {
-    logger.info('Process terminated');
+  if (server) {
+    server.close(() => {
+      logger.info('Process terminated');
+      process.exit(0);
+    });
+  } else {
     process.exit(0);
-  });
+  }
+});
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (err, promise) => {
+  logger.error('Unhandled Promise Rejection:', err.message);
+  console.log('Unhandled Promise Rejection:', err);
+  if (server) {
+    server.close(() => {
+      process.exit(1);
+    });
+  } else {
+    process.exit(1);
+  }
+});
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (err) => {
+  logger.error('Uncaught Exception:', err.message);
+  console.log('Uncaught Exception:', err);
+  process.exit(1);
 });

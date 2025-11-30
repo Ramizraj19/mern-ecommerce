@@ -72,7 +72,6 @@ const couponSchema = mongoose.Schema(
 )
 
 // Index for efficient querying
-couponSchema.index({ code: 1 })
 couponSchema.index({ expiresAt: 1 })
 couponSchema.index({ isActive: 1 })
 

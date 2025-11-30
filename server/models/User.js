@@ -38,8 +38,81 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['user', 'admin'],
+    enum: ['user', 'seller', 'admin'],
     default: 'user'
+  },
+  
+  // Seller-specific fields
+  storeName: {
+    type: String,
+    trim: true,
+    maxLength: [100, 'Store name cannot exceed 100 characters']
+  },
+  storeLogo: {
+    public_id: {
+      type: String,
+      default: ''
+    },
+    url: {
+      type: String,
+      default: ''
+    }
+  },
+  storeDescription: {
+    type: String,
+    trim: true,
+    maxLength: [1000, 'Store description cannot exceed 1000 characters']
+  },
+  businessType: {
+    type: String,
+    enum: ['individual', 'business', 'company'],
+    default: 'individual'
+  },
+  businessRegistrationNumber: {
+    type: String,
+    trim: true
+  },
+  taxId: {
+    type: String,
+    trim: true
+  },
+  bankDetails: {
+    accountNumber: {
+      type: String,
+      trim: true
+    },
+    bankName: {
+      type: String,
+      trim: true
+    },
+    ifscCode: {
+      type: String,
+      trim: true
+    },
+    accountHolderName: {
+      type: String,
+      trim: true
+    }
+  },
+  sellerStatus: {
+    type: String,
+    enum: ['pending', 'approved', 'suspended', 'rejected'],
+    default: 'pending'
+  },
+  sellerApprovedAt: {
+    type: Date
+  },
+  totalProducts: {
+    type: Number,
+    default: 0
+  },
+  totalSales: {
+    type: Number,
+    default: 0
+  },
+  totalEarnings: {
+    type: Number,
+    default: 0
   },
   addresses: [{
     address: {

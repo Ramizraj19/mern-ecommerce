@@ -153,7 +153,7 @@ const productSchema = new mongoose.Schema({
     default: false
   },
   
-  // Admin tracking
+  // Seller/Admin tracking
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -162,6 +162,31 @@ const productSchema = new mongoose.Schema({
   updatedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
+  },
+  sellerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: function() {
+      return this.createdBy; // Required if product has a creator
+    }
+  },
+  
+  // Seller approval system
+  isApproved: {
+    type: Boolean,
+    default: false
+  },
+  approvedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  approvalDate: {
+    type: Date
+  },
+  rejectionReason: {
+    type: String,
+    trim: true,
+    maxLength: [500, 'Rejection reason cannot exceed 500 characters']
   }
 }, {
   timestamps: true
@@ -173,8 +198,10 @@ productSchema.index({ category: 1 });
 productSchema.index({ price: 1 });
 productSchema.index({ ratings: -1 });
 productSchema.index({ createdAt: -1 });
-productSchema.index({ slug: 1 });
 productSchema.index({ isActive: 1 });
+productSchema.index({ sellerId: 1 });
+productSchema.index({ isApproved: 1 });
+productSchema.index({ sellerId: 1, isApproved: 1 });
 
 // Generate slug from title before saving
 productSchema.pre('save', function(next) {

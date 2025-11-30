@@ -13,11 +13,11 @@ const Header = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   
-  const { cartItems } = useSelector((state) => state.cart)
-  const { user, isAuthenticated } = useSelector((state) => state.auth)
-
-  const cartItemsCount = cartItems.reduce((acc, item) => acc + item.quantity, 0)
-
+  const { cartItems = [] } = useSelector((state) => state.cart || {})
+  const { user, isAuthenticated } = useSelector((state) => state.auth || {})
+  
+  const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((acc, item) => acc + item.quantity, 0) : 0
+  
   const handleLogout = () => {
     dispatch(logoutUser())
     toast.success('Logged out successfully')

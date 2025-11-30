@@ -6,9 +6,19 @@ export const loadUser = createAsyncThunk(
   'auth/loadUser',
   async (_, { rejectWithValue }) => {
     try {
+      // Check if token exists in localStorage
+      const token = localStorage.getItem('token')
+      if (!token) {
+        return rejectWithValue('No token found')
+      }
+      
       const response = await api.get('/api/auth/profile')
       return response.data
     } catch (error) {
+      // If token is invalid, remove it from localStorage
+      if (error.response?.status === 401) {
+        localStorage.removeItem('token')
+      }
       return rejectWithValue(error.response?.data?.message || 'Failed to load user')
     }
   }
@@ -20,6 +30,12 @@ export const loginUser = createAsyncThunk(
   async (userData, { rejectWithValue }) => {
     try {
       const response = await api.post('/api/auth/login', userData)
+      
+      // Store token in localStorage if provided
+      if (response.data.token) {
+        localStorage.setItem('token', response.data.token)
+      }
+      
       return response.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Login failed')
@@ -33,6 +49,12 @@ export const registerUser = createAsyncThunk(
   async (userData, { rejectWithValue }) => {
     try {
       const response = await api.post('/api/auth/register', userData)
+      
+      // Store token in localStorage if provided
+      if (response.data.token) {
+        localStorage.setItem('token', response.data.token)
+      }
+      
       return response.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Registration failed')
@@ -46,8 +68,12 @@ export const logoutUser = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       await api.post('/api/auth/logout')
+      // Remove token from localStorage
+      localStorage.removeItem('token')
       return null
     } catch (error) {
+      // Remove token even if logout fails
+      localStorage.removeItem('token')
       return rejectWithValue(error.response?.data?.message || 'Logout failed')
     }
   }
@@ -81,6 +107,7 @@ export const updatePassword = createAsyncThunk(
 
 // Logout action
 export const logout = () => (dispatch) => {
+  localStorage.removeItem('token')
   dispatch(clearAuth())
 }
 
@@ -195,4 +222,11 @@ const authSlice = createSlice({
 })
 
 export const { clearError, clearAuth } = authSlice.actions
+
+// Selectors
+export const selectUser = (state) => state.auth.user
+export const selectAuthLoading = (state) => state.auth.isLoading
+export const selectAuthError = (state) => state.auth.error
+export const selectIsAuthenticated = (state) => state.auth.isAuthenticated
+
 export default authSlice.reducer

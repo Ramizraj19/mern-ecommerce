@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # MERN Stack E-Commerce Website
 
 A complete, production-ready e-commerce website built with the MERN stack (MongoDB, Express.js, React, Node.js) featuring modern UI/UX, secure authentication, and comprehensive e-commerce functionality.
@@ -284,3 +285,7 @@ For support, email support@mernstore.com or join our community Discord.
 
 **Happy Coding! 🎉**#   m e r n - e c o m m e r c e .  
  
+=======
+# mern-ecommerce
+MERN Stack E-commerce App
+>>>>>>> 7b51b04d088b79136fe4efa4cd005a520fb96955
